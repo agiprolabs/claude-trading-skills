@@ -1,6 +1,6 @@
 # Claude Trading Skills
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md) [![Verified on SS33](https://ss33.ai/api/v1/ss33/badge/agiprolabs.svg)](https://ss33.ai/skills/by/agiprolabs)
 [![Skills](https://img.shields.io/badge/Skills-68-brightgreen.svg)](#whats-included)
 [![Agent Skills](https://img.shields.io/badge/Standard-Agent_Skills-blueviolet.svg)](https://agentskills.io)
 [![Works with](https://img.shields.io/badge/Works_with-Claude_Code_|_Cursor_|_Codex_|_Gemini_CLI-blue.svg)](#getting-started)
