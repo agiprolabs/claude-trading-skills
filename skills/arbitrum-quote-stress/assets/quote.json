@@ -1,0 +1,13 @@
+{
+  "network": "arbitrum",
+  "inputToken": "0x0000000000000000000000000000000000000000",
+  "outputToken": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+  "inputAmount": "10000000000000000",
+  "routes": [
+    {
+      "venue": "LI.FI",
+      "quotedOut": "14692401",
+      "minimum": "14618939"
+    }
+  ]
+}
