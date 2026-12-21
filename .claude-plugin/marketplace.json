@@ -13,12 +13,9 @@
       "author": {
         "name": "AGIPro"
       },
-      "source": {
-        "source": "url",
-        "url": "https://github.com/agiprolabs/claude-trading-skills.git"
-      },
+      "source": "./",
       "category": "finance",
-      "homepage": "https://github.com/agiprolabs/claude-trading-skills"
+      "homepage": "https://github.com/ChaseFelder/claude-trading-skills"
     }
   ]
 }
