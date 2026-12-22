@@ -159,7 +159,7 @@ if position == "long" and rsi.iloc[-1] > 70:
 
 # MACD crossover exit
 macd = df.ta.macd()
-if macd["MACDs_12_26_9"].iloc[-1] < macd["MACDh_12_26_9"].iloc[-1]:
+if position == "long" and macd["MACD_12_26_9"].iloc[-1] < macd["MACDs_12_26_9"].iloc[-1]:
     exit_reason = "macd_bearish_cross"
 ```
 
