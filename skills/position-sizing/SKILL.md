@@ -145,9 +145,12 @@ Critical for Solana tokens. Even if your risk model says you can take a large po
 ### Formula (Constant-Product AMM)
 
 ```
-slippage ≈ trade_size / pool_liquidity
-max_trade = pool_liquidity * max_slippage_pct
+slippage ≈ trade_size / input_reserve
+max_trade = input_reserve * max_slippage_pct
 ```
+
+`input_reserve` is the side of the pool you pay with. APIs such as DexScreener report
+`liquidity.usd` for both sides, so halve it first: `input_reserve = pool_liquidity / 2`.
 
 ### Rules of Thumb
 

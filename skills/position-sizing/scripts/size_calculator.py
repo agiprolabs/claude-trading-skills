@@ -205,17 +205,19 @@ def liquidity_constrained(
     """Calculate maximum position size based on pool liquidity.
 
     Args:
-        pool_liquidity: Total pool liquidity in USD.
+        pool_liquidity: Total pool liquidity in USD (both sides, as DexScreener reports it).
         max_slippage_pct: Maximum acceptable slippage as decimal.
         entry: Token price per unit.
 
     Returns:
         Dictionary with max_value, max_units, and expected slippage.
     """
-    if pool_liquidity <= 0 or entry <= 0:
+    if pool_liquidity <= 0 or entry <= 0 or not 0 < max_slippage_pct < 1:
         return {"max_value": 0.0, "max_units": 0.0, "expected_slippage_pct": 0.0}
 
-    max_value = pool_liquidity * max_slippage_pct
+    # Constant product: slippage = dx / (x + dx), where x is only the input side of the pool
+    input_reserve = pool_liquidity / 2
+    max_value = input_reserve * max_slippage_pct / (1 - max_slippage_pct)
     max_units = max_value / entry
     expected_slippage_pct = max_slippage_pct
 
