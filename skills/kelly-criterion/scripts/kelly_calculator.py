@@ -22,6 +22,8 @@ Environment Variables:
 
 import math
 import os
+import random
+import statistics
 import sys
 from typing import Optional
 
@@ -97,26 +99,37 @@ def growth_rate(win_rate: float, payoff_ratio: float, fraction: float) -> float:
     return win_rate * math.log(win_term) + q * math.log(lose_term)
 
 
-def approx_max_drawdown(fraction: float, num_trades: int = 100) -> float:
-    """Estimate approximate maximum drawdown for a given Kelly fraction.
-
-    Uses the heuristic that expected max drawdown scales roughly with
-    the fraction size. This is a rough approximation.
+def approx_max_drawdown(win_rate: float, payoff_ratio: float, fraction: float,
+                        num_trades: int = 100, num_paths: int = 2000) -> float:
+    """Estimate the median maximum drawdown by simulating the bet sequence.
 
     Args:
-        fraction: Fraction of bankroll bet per trade.
+        win_rate: Probability of winning.
+        payoff_ratio: Average win / average loss.
+        fraction: Fraction of bankroll risked per trade.
         num_trades: Number of trades in the evaluation period.
+        num_paths: Number of simulated trade sequences.
 
     Returns:
-        Estimated maximum drawdown as a fraction (e.g., 0.25 = 25%).
+        Median maximum drawdown as a fraction (e.g., 0.25 = 25%).
     """
     if fraction <= 0:
         return 0.0
-    # Rough heuristic: max drawdown ~ 2 * fraction * sqrt(num_trades) / sqrt(num_trades)
-    # Simplified: for full Kelly, expect ~50-80% drawdown over long horizons
-    # Scale linearly with fraction relative to a baseline
-    baseline_dd = 0.6  # ~60% max drawdown for full Kelly over 100 trades
-    return min(fraction / 0.25 * baseline_dd * 0.25, 0.95)
+    if fraction >= 1.0:
+        return 1.0
+
+    rng = random.Random(0)  # fixed seed so repeated runs print the same table
+    win_step = math.log(1.0 + fraction * payoff_ratio)
+    loss_step = math.log(1.0 - fraction)
+    drawdowns = []
+    for _ in range(num_paths):
+        equity = peak = worst = 0.0  # log scale
+        for _ in range(num_trades):
+            equity += win_step if rng.random() < win_rate else loss_step
+            peak = max(peak, equity)
+            worst = max(worst, peak - equity)
+        drawdowns.append(1.0 - math.exp(-worst))
+    return statistics.median(drawdowns)
 
 
 def classify_edge(edge_value: float) -> str:
@@ -263,7 +276,7 @@ def main() -> None:
         frac = k_full * alpha
         pos_size = frac * ACCOUNT_SIZE
         g = growth_rate(WIN_RATE, payoff_ratio, frac)
-        dd = approx_max_drawdown(frac)
+        dd = approx_max_drawdown(WIN_RATE, payoff_ratio, frac)
         g_pct = (g / g_full * 100) if g_full > 0 else 0
         label = f"{alpha:.2f}x Kelly"
         print(f"  {label:<12} {frac:>8.2%}  {pos_size:>10.4f}  "
