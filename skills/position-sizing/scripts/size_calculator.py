@@ -173,6 +173,8 @@ def kelly_criterion(
 
     full_kelly = (win_rate * payoff_ratio - q) / payoff_ratio
     has_edge = full_kelly > 0
+    # Share of full-Kelly growth kept when betting c * f*: c * (2 - c)
+    growth_fraction = fraction * (2 - fraction) if has_edge else 0.0
     fractional_kelly = max(0.0, full_kelly * fraction)
 
     price_risk = abs(entry - stop)
@@ -191,7 +193,7 @@ def kelly_criterion(
         "units": units,
         "value": value,
         "has_edge": has_edge,
-        "expected_growth_fraction": fractional_kelly * (2 - fractional_kelly / max(full_kelly, 1e-9)),
+        "expected_growth_fraction": growth_fraction,
     }
 
 
