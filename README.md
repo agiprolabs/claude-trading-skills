@@ -75,7 +75,7 @@ A comprehensive collection of **68 ready-to-use trading, DeFi, and quantitative 
 | ⚖️ **Portfolio & Risk** | 4 | Portfolio analytics, position sizing, risk management, Kelly criterion |
 | 🏦 **DeFi Specific** | 6 | LP math, impermanent loss, yield analysis, MEV, tokenomics, DEX pool analysis |
 | 📐 **Statistical Methods** | 5 | Regime detection, volatility modeling, cointegration, mean reversion, correlation |
-| 🤖 **ML for Trading** | 4 | Signal classification, feature engineering, RL execution, sentiment |
+| 🤖 **ML for Trading** | 5 | Signal classification, feature engineering, RL execution, sentiment |
 | ⚡ **Execution & Trading** | 4 | DEX execution, slippage modeling, copy-trading, exit strategies |
 | 📉 **Data & Visualization** | 3 | Trading charts, OHLCV processing, trade journaling |
 | 🔬 **Market Microstructure** | 2 | DEX orderflow analysis, traditional LOB theory, market making |
@@ -312,11 +312,12 @@ uv --version
 - **mean-reversion** — Hurst exponent, half-life, z-score signals, ADF testing
 - **correlation-analysis** — Rolling correlation, hierarchical clustering, tail dependence
 
-### 🤖 ML for Trading (4 skills)
+### 🤖 ML for Trading (5 skills)
 - **signal-classification** — XGBoost/LightGBM classifiers with walk-forward validation
 - **feature-engineering** — Feature computation from OHLCV, on-chain, and alternative data
 - **rl-execution** — Reinforcement learning for execution optimization
 - **sentiment-analysis** — Social/news sentiment extraction and signal generation
+- **mention-spikes** — Which tickers got unusually loud compared with their own recent days
 
 ### ⚡ Execution & Trading (4 skills)
 - **dex-execution** — DEX swap execution via Jupiter aggregator (⚠️ requires user confirmation)
