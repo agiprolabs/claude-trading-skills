@@ -158,11 +158,11 @@ class MainTests(unittest.TestCase):
 
     def routes(self):
         return {
-            ("get_crypto_details", "BTC", None): {"symbol": "BTC", "slug": "bitcoin"},
-            ("get_chart_data", "bitcoin", "mentions"): {
+            ("get_crypto_details", "BTC", None): {"symbol": "BTC", "name": "Bitcoin"},
+            ("get_chart_data", "BTC", "mentions"): {
                 "series": make_series([70, 70, 70, 70, 70, 70, 280])
             },
-            ("get_chart_data", "bitcoin", "index"): {
+            ("get_chart_data", "BTC", "index"): {
                 "series": make_series([71] * 7)
             },
             ("get_chart_data", "AAPL", "mentions"): {

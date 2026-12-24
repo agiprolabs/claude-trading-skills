@@ -193,13 +193,13 @@ def fetch_row(
     with_mood: bool,
 ) -> Optional[Row]:
     """Fetch one ticker. Returns None when there is not enough history."""
-    slug = identifier
-    # The chart endpoint takes a coin slug, so turn a symbol such as BTC into one.
+    asked = identifier
+    # Look up a symbol such as BTC first; the chart endpoint takes the symbol found.
     if asset_class == "crypto" and identifier.isupper():
         details = api_get(opener, key, "get_crypto_details", {"identifier": identifier})
-        slug = details["slug"]
+        asked = details["symbol"]
 
-    params = {"class": asset_class, "identifier": slug, "days": WINDOW_DAYS}
+    params = {"class": asset_class, "identifier": asked, "days": WINDOW_DAYS}
     mentions = api_get(opener, key, "get_chart_data", {**params, "kind": "mentions"})
     spike = analyze(mentions["series"], today)
     if spike is None:
