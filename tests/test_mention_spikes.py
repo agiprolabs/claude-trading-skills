@@ -1,11 +1,15 @@
 import contextlib
+import http.server
 import importlib.util
 import io
 import json
 import os
 import sys
+import threading
 import unittest
 import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
@@ -265,6 +269,103 @@ class MainTests(unittest.TestCase):
         self.assertEqual(opener.requests, [])
         self.assertIn("made-up", out)
         self.assertIn("LOUD", out)
+
+
+class CutServer(http.server.BaseHTTPRequestHandler):
+    """Local API stand-in. Tickers listed in ``cut`` get only half of the body."""
+
+    cut: dict = {}  # (identifier, kind) -> status code
+
+    def do_GET(self):
+        query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query))
+        key = (query["identifier"], query["kind"])
+        value = 140 if key[1] == "mentions" else 60
+        body = json.dumps(
+            {"success": True, "data": {"series": make_series([value] * 7)}}
+        ).encode()
+        self.send_response(self.cut.get(key, 200))
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body[: len(body) // 2] if key in self.cut else body)
+
+    def log_message(self, *args):
+        pass
+
+
+class CutBodyTests(unittest.TestCase):
+    def run_cut(self, cut, tickers="stock:AAPL,stock:MSFT"):
+        handler = type("Handler", (CutServer,), {"cut": cut})
+        server = http.server.HTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), spikes.NoRedirect
+        )
+        out = io.StringIO()
+        base = f"http://127.0.0.1:{server.server_port}"
+        with mock.patch.object(spikes, "API_BASE", base), mock.patch.dict(
+            os.environ, {"ASSETFEED_API_KEY": "test-key"}, clear=True
+        ), contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = spikes.main(["--tickers", tickers], opener=opener, today=TODAY)
+        return code, out.getvalue()
+
+    def test_cut_mentions_body_skips_that_ticker_only(self):
+        code, out = self.run_cut({("AAPL", "mentions"): 200})
+
+        self.assertEqual(code, 0, out)
+        self.assertIn("stock:AAPL: Request failed", out)
+        self.assertRegex(out, r"MSFT\s+140")
+
+    def test_cut_index_body_keeps_the_row_without_mood(self):
+        code, out = self.run_cut({("AAPL", "index"): 200}, "stock:AAPL")
+
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"AAPL\s+140\s+140\s+1\.0x\s+-\s+n/a")
+
+    def test_cut_error_body_still_stops_on_429(self):
+        code, out = self.run_cut({("AAPL", "mentions"): 429})
+
+        self.assertEqual(code, 1, out)
+        self.assertIn("stock:AAPL: HTTP 429", out)
+        self.assertNotIn("MSFT", out)
+
+
+class BadNumberTests(unittest.TestCase):
+    """Numbers that JSON parsing lets through but that are not real counts."""
+
+    BAD = ("1e999", "Infinity", "-Infinity", "NaN", "1" + "0" * 400, "-5")
+
+    def bad_series(self, text, position):
+        values = [10, 10, 10, 10, 10, 10, 30]
+        values[position] = "BAD"
+        return json.loads(json.dumps(make_series(values)).replace('"BAD"', text))
+
+    def test_bad_latest_day_is_treated_as_missing(self):
+        for text in self.BAD:
+            with self.subTest(value=text[:12]):
+                result = spikes.analyze(self.bad_series(text, 6), today=TODAY)
+
+                self.assertEqual(result.latest, 10)
+                self.assertEqual(result.day, TODAY - timedelta(days=3))
+
+    def test_bad_earlier_day_is_left_out_of_the_median(self):
+        for text in self.BAD:
+            with self.subTest(value=text[:12]):
+                result = spikes.analyze(self.bad_series(text, 0), today=TODAY)
+
+                self.assertEqual(result.earlier_days, 5)
+                self.assertEqual(result.normal_day, 10)
+                self.assertEqual(result.ratio, 3.0)
+
+    def test_bad_index_values_are_left_out_of_the_mood(self):
+        for text in self.BAD:
+            with self.subTest(value=text[:12]):
+                mood = spikes.window_mood(
+                    self.bad_series(text, 0), TODAY, TODAY - timedelta(days=2)
+                )
+
+                self.assertAlmostEqual(mood, 80 / 6)
 
 
 if __name__ == "__main__":

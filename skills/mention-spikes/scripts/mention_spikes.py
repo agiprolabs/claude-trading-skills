@@ -19,6 +19,7 @@ Dependencies: none (standard library only).
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
@@ -39,6 +40,7 @@ DEMO_PATH = Path(__file__).resolve().parents[1] / "assets" / "demo_mentions.json
 REQUEST_TIMEOUT = 20.0
 WINDOW_DAYS = 7  # history requested and compared
 MIN_EARLIER_DAYS = 3
+MAX_VALUE = 1e12  # anything above, below zero or not a number is not a reading
 
 
 @dataclass
@@ -73,12 +75,14 @@ class ApiError(Exception):
 
 
 def daily_values(series: list[dict], today: date) -> dict[date, float]:
-    """Map day to value, skipping missing values and the unfinished current day."""
+    """Map day to value, skipping unusable values and the unfinished current day."""
     values: dict[date, float] = {}
     for point in series:
         day = date.fromisoformat(point["date"][:10])
-        if day < today and point["value"] is not None:
-            values[day] = point["value"]
+        value = point["value"]
+        # NaN and infinity fail this comparison too.
+        if day < today and value is not None and 0 <= value <= MAX_VALUE:
+            values[day] = value
     return values
 
 
@@ -175,12 +179,19 @@ def api_get(opener: Any, key: str, endpoint: str, params: dict) -> Any:
             message = str(error.get("message", ""))[:200]
             if error.get("resets_at"):
                 message += f" (resets at {error['resets_at']})"
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (
+            OSError,
+            http.client.HTTPException,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+        ):
             message = str(exc.reason)
         raise ApiError(
             f"HTTP {exc.code}: {message}", fatal=exc.code in (401, 403, 429)
         ) from exc
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as exc:
         raise ApiError(f"Request failed: {exc}") from exc
 
 
